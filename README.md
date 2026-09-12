@@ -71,6 +71,20 @@ uploads (default 5). Stop with Ctrl+C; run again to continue.
 
 ## The PowerShell script
 
+Windows refuses downloaded scripts by default ("running scripts is disabled on this system").
+Either run it through a bypass each time:
+
+```
+powershell -ExecutionPolicy Bypass -File .\em-upload.ps1
+```
+
+or allow it once and run it directly from then on:
+
+```
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+Unblock-File .\em-upload.ps1
+```
+
 ```
 .\em-upload.ps1                          # scan, show the plan, ask, upload
 .\em-upload.ps1 -Since 2024-01-01        # only logs from that date
@@ -80,8 +94,7 @@ uploads (default 5). Stop with Ctrl+C; run again to continue.
 ```
 
 `-Token` / `$env:EM_TOKEN`, `-DpsToken` / `$env:DPS_REPORT_TOKEN`, `-NewDpsToken`, `-Folder`,
-`-Pace`. If PowerShell refuses to run a downloaded script:
-`Unblock-File .\em-upload.ps1`, or `powershell -ExecutionPolicy Bypass -File .\em-upload.ps1`.
+`-Pace`.
 
 ## What it does with your files
 
