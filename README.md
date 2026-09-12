@@ -100,16 +100,27 @@ Unblock-File .\em-upload.ps1
 `-Token` / `$env:EM_TOKEN`, `-DpsToken` / `$env:DPS_REPORT_TOKEN`, `-NewDpsToken`, `-Folder`,
 `-Pace`.
 
+## Updating
+
+Each release checks for a newer one when it starts (one call to this repo's releases; offline is
+fine, it just skips). The app shows "x.y.z is available" with an Update button under its version;
+it downloads the new exe beside itself, swaps the files and restarts. The scripts print the same
+line and ask before replacing their own file and running again with the same arguments; `--yes`
+/ `-Yes` answers for you, `--no-update` / `-NoUpdate` skips the check.
+
 ## What it does with your files
 
 - It reads each log's header locally to learn the boss, when the fight started, and whether it
   was a kill. Logs arcdps writes for WvW and open world (boss id 0, 1 or 2) are never uploaded;
   the site does not take them.
-- It asks the site which of your logs it already has (by boss and start time) and skips those.
-  On a site older than this tool that query does not exist; `--no-site-index` / `-NoSiteIndex`
-  uploads everything not in the journal and lets the site skip duplicates after the fact.
-- It uploads the rest to dps.report, which parses them and returns a link. With a user token, links
-  dps.report already holds for a file are reused, no upload.
+- With a dps.report user token, it asks dps.report which of your files it already holds (by boss
+  and start time; those are your own uploads) and takes their links, then asks the site which of
+  those links it already has. A file the site already has is skipped; a file dps.report has but
+  the site does not is published without a second upload. It never skips a file because someone
+  else's log of the same fight is on the site: every player's log of a fight is kept.
+- It uploads the rest to dps.report, which parses them and returns a link. Without a token
+  everything uploads; dps.report recognises a file it already has and the site skips a link it
+  already holds, so nothing doubles, it just takes longer.
 - It sends the links to eternalmists.app. The site fetches the parsed report from dps.report; your
   file never goes to the site directly.
 - Everything it did is in `em-upload.journal.json`. Keep it: a later run only uploads what is new.
