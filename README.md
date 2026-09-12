@@ -39,9 +39,9 @@ Download `EternalMists.BulkUploader.exe`, put it in a folder of its own (it writ
 beside itself), run it. Windows may warn about an unsigned app the first time; "More info → Run
 anyway". Five steps:
 
-1. **Setup** — paste the companion token and press Check; optionally the dps.report token
-   ("Get a token from dps.report" fetches one, "Use the one arcdps has" reads arcdps.ini); confirm
-   the folder.
+1. **Setup** — paste the companion token and press Check (a saved token is checked as the app
+   opens); Scan unlocks once the token is valid and the folder exists. Optionally the dps.report
+   token ("Get a token from dps.report" fetches one, "Use the one arcdps has" reads arcdps.ini).
 2. **Scan** — reads every file's header (a minute or two for a big folder). Nothing is uploaded.
 3. **Plan** — how many files there are, how many the site already has, how many are not encounters
    the site takes, and how many would upload, with the time it takes. Untick wipes or golems, or set
@@ -53,6 +53,10 @@ anyway". Five steps:
 
 The site processes what it receives at about 2,900 logs a day, so a large upload appears on your
 profile over the following day.
+
+If something goes wrong, the message says which service and which call, and the details are in
+`em-upload.log` beside the app (the Log button, bottom left). Attach that file when you report a
+problem; tokens are blanked in it.
 
 ## The Python script
 
@@ -109,6 +113,9 @@ Unblock-File .\em-upload.ps1
 - It sends the links to eternalmists.app. The site fetches the parsed report from dps.report; your
   file never goes to the site directly.
 - Everything it did is in `em-upload.journal.json`. Keep it: a later run only uploads what is new.
+- If the site or dps.report cannot answer one of the "what do you already have" questions, the
+  plan says so and goes on without that knowledge: nothing is lost, the site skips duplicates
+  after upload. A dps.report token that has never uploaded is normal ("holds no uploads yet").
 
 Your tokens go only to the two services they belong to. Read the code; it is written to be read.
 
