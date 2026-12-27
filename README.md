@@ -13,7 +13,7 @@ Three releases, one behaviour. Pick whichever you trust and can read:
 |---|---|---|
 | **Windows app** — `EternalMists.BulkUploader.exe` | Windows 10/11, nothing else | [Releases](../../releases/latest) |
 | **Python script** — `em_upload.py` | Python 3.10 or newer, no packages | [Releases](../../releases/latest) |
-| **PowerShell script** — `em-upload.ps1` | Windows PowerShell 5.1 or PowerShell 7, no modules | [Releases](../../releases/latest) |
+| **PowerShell script** — `em-upload.ps1` | PowerShell 7 or newer, no modules | [Releases](../../releases/latest) |
 
 All three keep the same two small files beside them, `em-upload.settings.json` (your tokens and
 folder) and `em-upload.journal.json` (what has been done), so you can start with one and carry on
@@ -46,8 +46,8 @@ anyway". Five steps:
 3. **Plan** — how many files there are, how many the site already has, how many are not encounters
    the site takes, and how many would upload, with the time it takes. Untick wipes or golems, or set
    a date, if you want less. Press **Upload**.
-4. **Upload** — one log every five seconds, each link handed to the site in batches of fifty. Stop
-   whenever you like; the next run continues.
+4. **Upload** — several logs at a time, as fast as dps.report allows, each link handed to the site in
+   batches. Stop whenever you like; the next run continues.
 5. **Done** — what was uploaded, reused, rejected or failed. Failed logs are retried once on the way
    and listed; run again to retry them.
 
@@ -70,16 +70,18 @@ python em_upload.py --yes --quiet        # unattended, one line per phase
 
 Tokens: `--token` (or the `EM_TOKEN` environment variable) and `--dps-token` (or
 `DPS_REPORT_TOKEN`); `--new-dps-token` asks dps.report for a fresh one. Both are remembered in
-`em-upload.settings.json`. `--folder` overrides the log folder, `--pace` the seconds between
-uploads (default 5). Stop with Ctrl+C; run again to continue.
+`em-upload.settings.json`. `--folder` overrides the log folder, `--pace` adds a gap in seconds
+between uploads (default none). Stop with Ctrl+C; run again to continue.
 
 ## The PowerShell script
+
+The script needs PowerShell 7 (`pwsh`), not the Windows PowerShell that comes with Windows.
 
 Windows refuses downloaded scripts by default ("running scripts is disabled on this system").
 Either run it through a bypass each time:
 
 ```
-powershell -ExecutionPolicy Bypass -File .\em-upload.ps1
+pwsh -ExecutionPolicy Bypass -File .\em-upload.ps1
 ```
 
 or allow it once and run it directly from then on:
@@ -121,18 +123,24 @@ line and ask before replacing their own file and running again with the same arg
 - It uploads the rest to dps.report, which parses them and returns a link. Without a token
   everything uploads; dps.report recognises a file it already has and the site skips a link it
   already holds, so nothing doubles, it just takes longer.
-- It sends the links to eternalmists.app. The site fetches the parsed report from dps.report; your
-  file never goes to the site directly.
+- It sends the links to eternalmists.app, and the site fetches the parsed report from dps.report.
+- An arcdps instance log (a whole visit to a wing or fractal) goes to eternalmists.app as the file
+  itself, because dps.report serves no data for one.
+- It also submits your links to [GW2 Wingman](https://gw2wingman.nevermindcreations.de), unless you
+  untick that in the app or pass `--no-wingman` / `-NoWingman`.
 - Everything it did is in `em-upload.journal.json`. Keep it: a later run only uploads what is new.
 - If the site or dps.report cannot answer one of the "what do you already have" questions, the
   plan says so and goes on without that knowledge: nothing is lost, the site skips duplicates
   after upload. A dps.report token that has never uploaded is normal ("holds no uploads yet").
 
-Your tokens go only to the two services they belong to. Read the code; it is written to be read.
+Your tokens go only to the two services they belong to. Both scripts are plain text, so you can read
+exactly what they do before you run them.
 
-## Building from source
+## Licence
 
-The source lives in the Eternal Mists app repository under `src/Client/BulkUploader/`: the Core
-library, the WPF app, and the two scripts. `dotnet publish src/Client/BulkUploader/App -c Release`
-produces the portable `.exe`; the scripts are copied as they are. Releases here are tagged with
-the version all three carry.
+The uploader (the Windows app and both scripts) is under the [MIT licence](LICENSE): you may use,
+copy, change and share it, as long as the copyright notice stays with it. The software the Windows
+app bundles keeps its own licences, listed in `THIRD-PARTY-NOTICES.txt` on each release. The Eternal
+Mists name and mark are not covered.
+
+This page holds the downloads. The Windows app's source is not published.
