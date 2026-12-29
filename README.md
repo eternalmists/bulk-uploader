@@ -21,7 +21,7 @@ with another.
 
 ## Before you start
 
-1. **Your companion token.** On eternalmists.app: Profile → Companion token → Generate. It tells
+1. **Your companion token.** Make one on eternalmists.app under [Account → Settings](https://eternalmists.app/preferences#tokens). It tells
    the site who is uploading. It is the same token the in-game addon uses.
 2. **A dps.report user token (optional, recommended).** It groups your uploads under one identity,
    and it lets the tool reuse links dps.report already holds so those files are not uploaded twice.
@@ -51,31 +51,40 @@ anyway". Five steps:
 5. **Done** — what was uploaded, reused, rejected or failed. Failed logs are retried once on the way
    and listed; run again to retry them.
 
-The site processes what it receives at about 2,900 logs a day, so a large upload appears on your
-profile over the following day.
+Your logs then join a queue on the site, newest first, so it can take a while before all of them are
+read.
 
 If something goes wrong, the message says which service and which call, and the details are in
 `em-upload.log` beside the app (the Log button, bottom left). Attach that file when you report a
 problem; tokens are blanked in it.
 
-## The Python script
+## The scripts
+
+The Python and the PowerShell script do the same as the app, from a terminal, on Windows, Linux and
+macOS. A run scans your folder, shows the plan, asks, and uploads. Stop it with Ctrl+C and run it
+again to continue.
+
+### Python
 
 ```
 python em_upload.py                      # scan, show the plan, ask, upload
-python em_upload.py --since 2024-01-01   # only logs from that date
-python em_upload.py --no-wipes           # kills only   (--no-kills, --no-golems likewise)
 python em_upload.py --plan               # scan and show the plan, upload nothing
+python em_upload.py --since 2024-01-01   # only logs from that date
 python em_upload.py --yes --quiet        # unattended, one line per phase
 ```
 
-Tokens: `--token` (or the `EM_TOKEN` environment variable) and `--dps-token` (or
-`DPS_REPORT_TOKEN`); `--new-dps-token` asks dps.report for a fresh one. Both are remembered in
-`em-upload.settings.json`. `--folder` overrides the log folder, `--pace` adds a gap in seconds
-between uploads (default none). Stop with Ctrl+C; run again to continue.
+On Linux and macOS the command is usually `python3`.
 
-## The PowerShell script
+### PowerShell
 
 The script needs PowerShell 7 (`pwsh`), not the Windows PowerShell that comes with Windows.
+
+```
+.\em-upload.ps1                          # scan, show the plan, ask, upload
+.\em-upload.ps1 -Plan                    # scan and show the plan, upload nothing
+.\em-upload.ps1 -Since 2024-01-01        # only logs from that date
+.\em-upload.ps1 -Yes -Quiet              # unattended, one line per phase
+```
 
 Windows refuses downloaded scripts by default ("running scripts is disabled on this system").
 Either run it through a bypass each time:
@@ -91,16 +100,40 @@ Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 Unblock-File .\em-upload.ps1
 ```
 
-```
-.\em-upload.ps1                          # scan, show the plan, ask, upload
-.\em-upload.ps1 -Since 2024-01-01        # only logs from that date
-.\em-upload.ps1 -NoWipes                 # kills only   (-NoKills, -NoGolems likewise)
-.\em-upload.ps1 -Plan                    # scan and show the plan, upload nothing
-.\em-upload.ps1 -Yes -Quiet              # unattended, one line per phase
-```
+On Linux and macOS, start it with `pwsh ./em-upload.ps1`. Versions before 0.8.8 stop there with
+"Cannot find drive" unless you give a dps.report token.
 
-`-Token` / `$env:EM_TOKEN`, `-DpsToken` / `$env:DPS_REPORT_TOKEN`, `-NewDpsToken`, `-Folder`,
-`-Pace`.
+### Options
+
+| Python | PowerShell | What it does |
+|---|---|---|
+| `--token` | `-Token` | Your companion token. Or set `EM_TOKEN` in the environment. |
+| `--dps-token` | `-DpsToken` | Your dps.report user token, optional. Or set `DPS_REPORT_TOKEN`. |
+| `--new-dps-token` | `-NewDpsToken` | Asks dps.report for a new user token and remembers it. |
+| `--folder` | `-Folder` | The arcdps log folder, when it is not in the usual place. Needed on Linux and macOS. |
+| `--since` | `-Since` | Only logs from this date on, as `yyyy-mm-dd`. |
+| `--no-wipes` | `-NoWipes` | Leaves wipes out. |
+| `--no-kills` | `-NoKills` | Leaves kills out. |
+| `--no-golems` | `-NoGolems` | Leaves golem benchmarks out. |
+| `--plan` | `-Plan` | Scans and shows the plan, uploads nothing. |
+| `--yes` | `-Yes` | Does not ask before uploading, or before updating the script. |
+| `--quiet` | `-Quiet` | One line per phase. |
+| `--no-wingman` | `-NoWingman` | Does not also send your links to GW2 Wingman. |
+| `--parallel` | `-Parallel` | How many uploads run at once (6 by default). |
+| `--per-minute` | `-PerMinute` | Uploads a minute to each of dps.report's three domains (25 by default). |
+| `--pace` | `-Pace` | Extra seconds between two uploads to the same domain (none by default). |
+| `--reread` | `-Reread` | Reads every file again, instead of what earlier scans remembered. |
+| `--no-site-index` | `-NoSiteIndex` | Does not ask the site what it already has; it skips duplicates after upload. |
+| `--no-update` | `-NoUpdate` | Does not look for a newer version of the script. |
+
+### Files beside the script
+
+- `em-upload.settings.json` remembers your tokens and folder. Most options can be set in it too, and
+  each line says what it is for. An option you type wins for that run. Keep this file to yourself: it
+  holds your tokens.
+- `em-upload.journal.json` is what has been done. Keep it: a later run only uploads what is new.
+- `em-upload.scan.json` remembers what earlier scans read, so the next scan is quicker.
+- `em-upload.failed.txt` lists the logs that failed in a run. Run again to retry them.
 
 ## Updating
 
@@ -123,7 +156,8 @@ line and ask before replacing their own file and running again with the same arg
 - It uploads the rest to dps.report, which parses them and returns a link. Without a token
   everything uploads; dps.report recognises a file it already has and the site skips a link it
   already holds, so nothing doubles, it just takes longer.
-- It sends the links to eternalmists.app, and the site fetches the parsed report from dps.report.
+- It sends the links to eternalmists.app, and the site fetches the parsed report from dps.report when
+  the log's turn in the queue comes, newest first.
 - An arcdps instance log (a whole visit to a wing or fractal) goes to eternalmists.app as the file
   itself, because dps.report serves no data for one.
 - It also submits your links to [GW2 Wingman](https://gw2wingman.nevermindcreations.de), unless you
